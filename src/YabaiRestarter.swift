@@ -4,6 +4,7 @@ import Cocoa
 
 class AppDelegate: NSObject, NSApplicationDelegate {
     var statusItem: NSStatusItem!
+    var yabaiPath: String = ""
     
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Check if Yabai is installed
@@ -36,10 +37,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         
         let menu = NSMenu()
         
+        // Service Control (Status Only)
+        // menu.addItem(NSMenuItem(title: "🔄 Restart Yabai", action: #selector(restartYabai), keyEquivalent: "r"))
+        // menu.addItem(NSMenuItem(title: "⏹ Stop Yabai", action: #selector(stopYabai), keyEquivalent: ""))
+        // menu.addItem(NSMenuItem(title: "▶️ Start Yabai", action: #selector(startYabai), keyEquivalent: ""))
+        
         // Service Control
-        menu.addItem(NSMenuItem(title: "🔄 Restart Yabai", action: #selector(restartYabai), keyEquivalent: "r"))
-        menu.addItem(NSMenuItem(title: "⏹ Stop Yabai", action: #selector(stopYabai), keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: "▶️ Start Yabai", action: #selector(startYabai), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "Restart Yabai Service", action: #selector(restartYabai), keyEquivalent: "r"))
+        
+        menu.addItem(NSMenuItem(title: "Yabai Status (Managed Externally)", action: nil, keyEquivalent: ""))
         menu.addItem(NSMenuItem.separator())
         
         // Window Commands
@@ -86,34 +92,22 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.menu = menu
     }
     
-    @objc func restartYabai() {
+    @objc func restartYabai() { 
         runCommand("yabai --restart-service")
-        // Ensure BSP mode after restart
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-            self.runCommand("yabai -m config layout bsp")
-        }
-        showNotification("Yabai Restarted", "Yabai restarted in BSP mode")
-    }
-    
-    @objc func stopYabai() {
-        runCommand("yabai --stop-service")
-        showNotification("Yabai Stopped", "Yabai has been stopped")
-    }
-    
-    @objc func startYabai() {
-        runCommand("yabai --start-service")
-        // Give yabai a moment to start, then set BSP layout
+        
+        // Wait and re-apply BSP
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
             self.runCommand("yabai -m config layout bsp")
             self.runCommand("yabai -m space --balance")
         }
-        showNotification("Yabai Started", "Yabai started in BSP mode")
+        showNotification("Yabai Restarted", "Signal sent to service")
     }
     
+    @objc func stopYabai() { }
+    @objc func startYabai() { }
+    
     @objc func reloadConfig() {
-        runCommand("yabai -m config debug_output on")
-        runCommand("yabai --restart-service")
-        showNotification("Config Reloaded", "Yabai configuration reloaded")
+        restartYabai()
     }
     
     @objc func setBSP() {
@@ -239,6 +233,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         for path in possiblePaths {
             if FileManager.default.fileExists(atPath: path) {
                 yabaiFound = true
+                self.yabaiPath = path
                 break
             }
         }

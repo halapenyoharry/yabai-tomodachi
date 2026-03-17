@@ -115,22 +115,33 @@ run_as_user() {
     sudo -u "$CURRENT_USER" "$@"
 }
 
-# 1. Install yabai service with better debugging
-echo "Installing yabai service..."
+# 1. Cleanup existing services (Issue #12 Fix: Direct Execution)
+echo "Cleaning up existing yabai services..."
 echo "Using yabai binary at: $YABAI_PATH"
-echo "Current user: $CURRENT_USER"
-echo "User home: $USER_HOME"
 
 if [ ! -f "$YABAI_PATH" ]; then
     echo "ERROR: Yabai binary not found at $YABAI_PATH"
     exit 1
 fi
 
-echo "Running: $YABAI_PATH --install-service"
-run_as_user "$YABAI_PATH" --install-service || {
-    echo "Service installation failed with exit code $?"
-    echo "This is normal - continuing anyway..."
-}
+# Unload old/conflicting services if they exist
+# 1. The original yabai service
+if launchctl list "com.koekeishiya.yabai" &> /dev/null; then
+    echo "Unloading service com.koekeishiya.yabai..."
+    run_as_user launchctl bootout gui/$(id -u "$CURRENT_USER") "gui/$(id -u "$CURRENT_USER")/com.koekeishiya.yabai" || true
+fi
+
+# 2. The temporary fix service (if user installed it previously)
+if launchctl list "com.halapenyoharry.yabai-tomodachi" &> /dev/null; then
+    echo "Unloading service com.halapenyoharry.yabai-tomodachi..."
+    run_as_user launchctl bootout gui/$(id -u "$CURRENT_USER") "gui/$(id -u "$CURRENT_USER")/com.halapenyoharry.yabai-tomodachi" || true
+fi
+
+# Remove the plist files if they exist to prevent auto-load
+rm -f "$USER_HOME/Library/LaunchAgents/com.halapenyoharry.yabai-tomodachi.plist"
+rm -f "$USER_HOME/Library/LaunchAgents/com.koekeishiya.yabai.plist"
+
+echo "Services cleaned up. Yabai will be managed directly by the app."
 
 # 2. Create default .yabairc if it doesn't exist
 YABAIRC_PATH="$USER_HOME/.yabairc"
@@ -181,13 +192,8 @@ if [ -f "/tmp/yabai-tomodachi.dxt" ]; then
     rm -f "/tmp/yabai-tomodachi.dxt"
 fi
 
-# 4. Start yabai service with debugging
-echo "Starting yabai service..."
-echo "Running: $YABAI_PATH --start-service"
-run_as_user "$YABAI_PATH" --start-service || {
-    echo "Service start failed with exit code $?"
-    echo "You may need to start it manually with: yabai --start-service"
-}
+# 4. Installation Complete
+echo "Skipping service start (Direct Execution Model)."
 
 echo "✅ yabai-tomodachi installation complete!"
 echo "🚀 Liberation technology activated!"
