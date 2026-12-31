@@ -1,33 +1,54 @@
-# Development artifacts
+# Local DROIDZ & IDE files (tracked in agent-files-git, never in project git)
+AGENTS.md
+AGENT.md
+CLAUDE.md
+GEMINI.md
+DROID.md
+DROIDZ.md
+DROIDZ.json
+DROID-LEAD.md
+DROiD-LEAD.md
+.project-bible.json
+songline.json
+droidz-issues.json
+.claude/
+.gemini/
+.vscode/
+.idea/
+*.code-workspace
+
+# Development artifacts & sync conflicts
 *.log
 *.tmp
 .DS_Store
+*.sync-conflict-*
+.sync-conflict-*
 
 # Build outputs
 build/
 dist/
+dev_build/
+dmg-staging/
+temp/
 *.app
 *.dmg
+*.pkg
+*.dxt
+YabaiTomodachi
+yabai-tomodachi
 
 # Dependencies
 node_modules/
 Pods/
 Carthage/
 
-# IDE files
+# Xcode user state
 *.xcworkspace
 *.xcuserstate
-.vscode/
-.idea/
 
 # Environment
 .env
 .env.local
-
-# Claude Code working files
-.claude/temp/
-.claude/screenshots/
-songline.json
 
 # Package build intermediates
 pkg-build/yabai-root/
